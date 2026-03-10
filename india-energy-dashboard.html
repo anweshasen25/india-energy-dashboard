@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India Energy Supply Chain Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Teko:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --panel: #0f1923;
+    --border: #1a2d3d;
+    --border2: #1e3448;
+    --orange: #ff6b1a;
+    --amber: #ffb347;
+    --green: #2dff8e;
+    --green2: #00c96e;
+    --cyan: #00d4ff;
+    --red: #ff3355;
+    --text: #c8dce8;
+    --text2: #7a9ab5;
+    --text3: #3d5a72;
+    --gold: #f0c040;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Rajdhani',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image: linear-gradient(rgba(0,180,255,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(0,180,255,0.03) 1px,transparent 1px);
+    background-size:40px 40px; pointer-events:none; z-index:0;
+  }
+  body::after {
+    content:''; position:fixed; top:-200px; left:50%; transform:translateX(-50%);
+    width:900px; height:500px;
+    background:radial-gradient(ellipse,rgba(255,107,26,0.06) 0%,transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+  .wrapper { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:20px 24px 40px; }
+
+  /* HEADER */
+  header { display:flex; align-items:flex-end; justify-content:space-between; padding:18px 0 22px; border-bottom:1px solid var(--border); margin-bottom:24px; animation:fadeDown 0.6s ease both; }
+  .header-left { display:flex; align-items:center; gap:18px; }
+  .flag-badge { width:48px; height:32px; background:linear-gradient(to bottom,#FF9933 33.33%,#FFFFFF 33.33%,#FFFFFF 66.66%,#138808 66.66%); border-radius:3px; position:relative; box-shadow:0 0 12px rgba(255,153,51,0.3); flex-shrink:0; }
+  .flag-badge::after { content:'⊕'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; color:#000080; opacity:0.7; }
+  .header-title { font-family:'Teko',sans-serif; font-size:2.2rem; font-weight:500; letter-spacing:0.08em; line-height:1; color:#fff; }
+  .header-title span { color:var(--orange); }
+  .header-sub { font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--text3); letter-spacing:0.2em; margin-top:4px; }
+  .header-right { text-align:right; font-family:'Share Tech Mono',monospace; }
+  .live-dot { display:inline-block; width:8px; height:8px; background:var(--green); border-radius:50%; margin-right:6px; animation:pulse 1.5s ease-in-out infinite; box-shadow:0 0 8px var(--green); }
+  .live-label { font-size:0.75rem; color:var(--green); letter-spacing:0.15em; }
+  .timestamp { font-size:0.68rem; color:var(--text3); margin-top:4px; }
+
+  /* TICKER */
+  .ticker-wrap { overflow:hidden; background:rgba(0,0,0,0.4); border:1px solid var(--border); margin-bottom:18px; padding:7px 0; animation:fadeUp 0.4s ease both; }
+  .ticker-inner { display:inline-flex; white-space:nowrap; animation:tickerScroll 45s linear infinite; }
+  .ticker-item { font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--text2); padding:0 30px; letter-spacing:0.08em; }
+  .ticker-item .up { color:var(--green); }
+  .ticker-item .down { color:var(--red); }
+  .ticker-sep { color:var(--text3); }
+
+  /* KPI */
+  .kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:20px; animation:fadeUp 0.5s ease 0.1s both; }
+  .kpi-card { background:var(--panel); border:1px solid var(--border); border-top:2px solid var(--border2); padding:14px 16px 12px; position:relative; overflow:hidden; transition:border-color 0.2s; }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--accent,var(--orange)); }
+  .kpi-card:hover { border-color:var(--accent,var(--orange)); }
+  .kpi-label { font-size:0.68rem; color:var(--text3); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:6px; }
+  .kpi-value { font-family:'Teko',sans-serif; font-size:2rem; font-weight:400; color:#fff; line-height:1; }
+  .kpi-unit { font-size:0.9rem; color:var(--text2); margin-left:3px; }
+  .kpi-delta { font-family:'Share Tech Mono',monospace; font-size:0.7rem; margin-top:5px; }
+  .kpi-delta.up { color:var(--green); }
+  .kpi-delta.down { color:var(--red); }
+
+  /* MAIN GRID */
+  .main-grid { display:grid; grid-template-columns:2fr 1.4fr 1fr; gap:16px; margin-bottom:16px; }
+  .panel { background:var(--panel); border:1px solid var(--border); overflow:hidden; position:relative; animation:fadeUp 0.5s ease 0.2s both; }
+  .panel-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--border); background:rgba(0,0,0,0.2); }
+  .panel-title { font-family:'Teko',sans-serif; font-size:1.1rem; font-weight:500; letter-spacing:0.1em; color:var(--text); }
+  .panel-badge { font-family:'Share Tech Mono',monospace; font-size:0.62rem; padding:3px 8px; border:1px solid; letter-spacing:0.1em; }
+
+  /* MIX BARS */
+  .mix-content { padding:16px; }
+  .mix-bar-container { margin-bottom:13px; }
+  .mix-bar-label { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+  .mix-source { font-size:0.82rem; font-weight:600; letter-spacing:0.05em; display:flex; align-items:center; gap:8px; }
+  .source-dot { width:8px; height:8px; border-radius:50%; }
+  .mix-pct { font-family:'Share Tech Mono',monospace; font-size:0.78rem; color:var(--text2); }
+  .mix-bar-track { height:6px; background:rgba(255,255,255,0.05); overflow:hidden; }
+  .mix-bar-fill { height:100%; transition:width 1.2s cubic-bezier(0.16,1,0.3,1); position:relative; }
+  .mix-bar-fill::after { content:''; position:absolute; right:0; top:0; bottom:0; width:20px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3)); }
+
+  /* FLOW */
+  .flow-content { padding:14px 16px; }
+  .flow-node { padding:8px 10px; border:1px solid var(--border2); background:rgba(255,255,255,0.02); }
+  .flow-node-name { font-size:0.75rem; font-weight:600; letter-spacing:0.08em; color:var(--text); }
+  .flow-node-val { font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--text2); margin-top:2px; }
+
+  /* REGION */
+  .map-content { padding:14px; }
+  .region-list { display:flex; flex-direction:column; gap:8px; }
+  .region-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--border); transition:border-color 0.2s,background 0.2s; }
+  .region-item:hover { border-color:var(--border2); background:rgba(255,255,255,0.02); }
+  .region-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .region-name { font-size:0.82rem; font-weight:600; flex:1; }
+  .region-gw { font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--text2); }
+  .region-bar-wrap { width:50px; height:4px; background:rgba(255,255,255,0.05); overflow:hidden; }
+  .region-bar-fill { height:100%; transition:width 1s ease; }
+
+  /* BOTTOM */
+  .bottom-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; animation:fadeUp 0.5s ease 0.3s both; }
+  .trade-table { width:100%; border-collapse:collapse; }
+  .trade-table th { font-family:'Share Tech Mono',monospace; font-size:0.62rem; color:var(--text3); letter-spacing:0.12em; text-align:left; padding:8px 16px 6px; border-bottom:1px solid var(--border); }
+  .trade-table td { padding:7px 16px; font-size:0.8rem; border-bottom:1px solid rgba(26,45,61,0.5); }
+  .trade-table tr:last-child td { border-bottom:none; }
+  .trade-table tr:hover td { background:rgba(255,255,255,0.015); }
+  .commodity-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:7px; vertical-align:middle; }
+  .trade-val { font-family:'Share Tech Mono',monospace; font-size:0.75rem; }
+  .import-val { color:var(--red); }
+  .export-val { color:var(--green2); }
+
+  /* LOSSES */
+  .loss-content { padding:16px; }
+  .loss-total { text-align:center; padding:12px 0; border-bottom:1px solid var(--border); margin-bottom:14px; }
+  .loss-pct { font-family:'Teko',sans-serif; font-size:3rem; color:var(--green); line-height:1; }
+  .loss-label { font-size:0.72rem; color:var(--text3); letter-spacing:0.12em; margin-top:4px; }
+  .loss-breakdown { display:flex; flex-direction:column; gap:8px; }
+  .loss-item { display:flex; align-items:center; justify-content:space-between; font-size:0.8rem; }
+  .loss-name { color:var(--text2); }
+  .loss-val { font-family:'Share Tech Mono',monospace; font-size:0.75rem; color:var(--amber); }
+  .loss-track { width:80px; height:3px; background:rgba(255,255,255,0.05); overflow:hidden; margin-left:10px; }
+  .loss-fill { height:100%; background:var(--amber); transition:width 1s ease; }
+
+  /* RENEWABLES */
+  .renew-content { padding:14px 16px; }
+  .renew-target { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+  .renew-current { font-family:'Teko',sans-serif; font-size:2.4rem; color:var(--green); line-height:1; }
+  .renew-target-val { font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--text3); text-align:right; }
+  .renew-progress-label { display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text3); margin-bottom:5px; font-family:'Share Tech Mono',monospace; }
+  .renew-track { height:8px; background:rgba(255,255,255,0.05); overflow:hidden; margin-bottom:14px; }
+  .renew-fill { height:100%; background:linear-gradient(90deg,var(--green2),var(--green)); transition:width 1.5s cubic-bezier(0.16,1,0.3,1); position:relative; }
+  .renew-fill::after { content:''; position:absolute; right:0; top:0; bottom:0; width:30px; background:linear-gradient(90deg,transparent,rgba(45,255,142,0.5)); animation:shimmer 2s ease-in-out infinite; }
+  .renew-milestones { display:flex; flex-direction:column; gap:7px; }
+  .milestone-item { display:flex; align-items:center; gap:8px; font-size:0.78rem; }
+  .milestone-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .milestone-name { flex:1; color:var(--text2); }
+  .milestone-val { font-family:'Share Tech Mono',monospace; font-size:0.72rem; }
+
+  /* ALERTS */
+  .alerts-panel { display:flex; gap:12px; flex-wrap:wrap; animation:fadeUp 0.5s ease 0.35s both; margin-top:16px; }
+  .alert-card { flex:1; min-width:200px; background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent,var(--border2)); padding:10px 14px; display:flex; align-items:flex-start; gap:10px; }
+  .alert-icon { font-size:1rem; flex-shrink:0; margin-top:1px; }
+  .alert-text { flex:1; }
+  .alert-title { font-size:0.8rem; font-weight:600; letter-spacing:0.05em; margin-bottom:2px; }
+  .alert-desc { font-size:0.72rem; color:var(--text3); line-height:1.4; }
+  .alert-time { font-family:'Share Tech Mono',monospace; font-size:0.65rem; color:var(--text3); white-space:nowrap; }
+
+  footer { margin-top:24px; padding-top:14px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; animation:fadeUp 0.4s ease 0.4s both; }
+  .footer-text { font-family:'Share Tech Mono',monospace; font-size:0.62rem; color:var(--text3); letter-spacing:0.1em; }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(12px)}  to{opacity:1;transform:translateY(0)} }
+  @keyframes pulse    { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+  @keyframes shimmer  { 0%,100%{opacity:0.4} 50%{opacity:1} }
+  @keyframes tickerScroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="flag-badge"></div>
+    <div>
+      <div class="header-title">INDIA <span>ENERGY</span> SUPPLY CHAIN</div>
+      <div class="header-sub">CEA · MNRE · MoPNG · PIB · FY 2025–26 LIVE DATA (JAN 2026 ACTUALS)</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div><span class="live-dot"></span><span class="live-label">LIVE MONITORING</span></div>
+    <div class="timestamp" id="clockDisplay">LOADING...</div>
+  </div>
+</header>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <span class="ticker-item">TOTAL INSTALLED CAPACITY <span class="up">520.5 GW</span> · Jan 2026 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">RECORD FY26 CAPACITY ADDITION <span class="up">52,537 MW</span> (Apr–Jan) — largest ever <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">SOLAR INSTALLED <span class="up">136 GW</span> · Dec 2025 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">WIND INSTALLED <span class="up">55 GW</span> · Dec 2025 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">NON-FOSSIL SHARE <span class="up">50%+</span> — MILESTONE CROSSED JUN 2025 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">AT&C LOSSES <span class="up">15.04%</span> FY25 — BEST EVER <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">BRENT CRUDE ~USD 72/bbl <span class="down">▼ vs $79 FY25 avg</span> <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">NET OIL IMPORT BILL ~USD 120B FY26E <span class="down">▼ $123.4B FY25</span> <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">RUSSIA <span class="down">36% OF CRUDE IMPORTS</span> FY25 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">COAL INDIA TARGET <span class="up">838 MT</span> FY26 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">DEMAND GAP FY26 YTD <span class="up">≈ 0.0%</span> — INDIA POWER SUFFICIENT <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">NUCLEAR CAPACITY <span class="up">8.88 GW</span> · 25 REACTORS · RAJASTHAN 7 ADDED APR 2025 <span class="ticker-sep">|</span></span>
+    <!-- duplicate for seamless scroll -->
+    <span class="ticker-item">TOTAL INSTALLED CAPACITY <span class="up">520.5 GW</span> · Jan 2026 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">RECORD FY26 CAPACITY ADDITION <span class="up">52,537 MW</span> (Apr–Jan) — largest ever <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">SOLAR INSTALLED <span class="up">136 GW</span> · Dec 2025 <span class="ticker-sep">|</span></span>
+    <span class="ticker-item">WIND INSTALLED <span class="up">55 GW</span> · Dec 2025 <span class="ticker-sep">|</span></span>
+  </div>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-row">
+  <div class="kpi-card" style="--accent:var(--orange)">
+    <div class="kpi-label">TOTAL INSTALLED CAPACITY</div>
+    <div class="kpi-value">520<span class="kpi-unit">GW</span></div>
+    <div class="kpi-delta up">▲ +52.5 GW in FY26 (record) · Jan 2026</div>
+  </div>
+  <div class="kpi-card" style="--accent:var(--cyan)">
+    <div class="kpi-label">PEAK DEMAND MET</div>
+    <div class="kpi-value">250<span class="kpi-unit">GW</span></div>
+    <div class="kpi-delta up">▲ DEMAND GAP ≈ 0.0% FY26 YTD</div>
+  </div>
+  <div class="kpi-card" style="--accent:var(--green)">
+    <div class="kpi-label">NON-FOSSIL SHARE</div>
+    <div class="kpi-value">50<span class="kpi-unit">%+</span></div>
+    <div class="kpi-delta up">▲ 262 GW · MILESTONE JUN 2025 · 5YR EARLY</div>
+  </div>
+  <div class="kpi-card" style="--accent:var(--green)">
+    <div class="kpi-label">AT&C LOSSES (FY25)</div>
+    <div class="kpi-value">15.0<span class="kpi-unit">%</span></div>
+    <div class="kpi-delta up">▼ DOWN FROM 21.9% IN FY21 — BEST EVER</div>
+  </div>
+  <div class="kpi-card" style="--accent:var(--red)">
+    <div class="kpi-label">NET OIL IMPORT BILL</div>
+    <div class="kpi-value">$120<span class="kpi-unit">B</span></div>
+    <div class="kpi-delta down">▼ FY26E · RUSSIA 36% OF CRUDE</div>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main-grid">
+
+  <!-- ENERGY MIX -->
+  <div class="panel" style="grid-column:1;grid-row:1">
+    <div class="panel-header">
+      <span class="panel-title">GENERATION MIX BY SOURCE</span>
+      <span class="panel-badge" style="color:var(--orange);border-color:var(--orange)">JAN 2026 ACTUALS</span>
+    </div>
+    <div class="mix-content">
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#e55a2b"></span>COAL / THERMAL</div>
+          <div class="mix-pct">46.2% · 240 GW</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:46.2%;background:linear-gradient(90deg,#c04010,#e55a2b)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#ffc107"></span>SOLAR PV</div>
+          <div class="mix-pct">26.1% · 136 GW (+37.8 GW in CY2025)</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:26.1%;background:linear-gradient(90deg,#e69900,#ffc107)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#2dff8e"></span>WIND</div>
+          <div class="mix-pct">10.6% · 55 GW (+6.3 GW in CY2025)</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:10.6%;background:linear-gradient(90deg,#00a050,#2dff8e)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#00aaff"></span>LARGE HYDRO (incl. PSP)</div>
+          <div class="mix-pct">9.8% · 51 GW</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:9.8%;background:linear-gradient(90deg,#0066cc,#00aaff)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#00d4ff"></span>GAS (STRANDED ↑)</div>
+          <div class="mix-pct">3.9% cap · &lt;2% gen · 20.1 GW</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:3.9%;background:linear-gradient(90deg,#0077aa,#00d4ff)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#a020f0"></span>NUCLEAR</div>
+          <div class="mix-pct">1.7% · 8.88 GW · 25 reactors</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:1.7%;background:linear-gradient(90deg,#6000a0,#a020f0)"></div></div>
+      </div>
+      <div class="mix-bar-container">
+        <div class="mix-bar-label">
+          <div class="mix-source"><span class="source-dot" style="background:#80ff40"></span>BIOMASS / SMALL HYDRO / WASTE</div>
+          <div class="mix-pct">1.6% · ~8.5 GW</div>
+        </div>
+        <div class="mix-bar-track"><div class="mix-bar-fill" style="width:1.6%;background:linear-gradient(90deg,#40aa00,#80ff40)"></div></div>
+      </div>
+
+      <!-- Trend chart -->
+      <div style="padding:10px 0 0;margin-top:10px;border-top:1px solid var(--border)">
+        <div style="font-size:0.68rem;color:var(--text3);letter-spacing:0.12em;margin-bottom:6px;">CAPACITY ADDITIONS TREND (GW/yr) · RE = dashed green</div>
+        <svg width="100%" height="70" viewBox="0 0 500 70" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b1a" stop-opacity="0.3"/><stop offset="100%" stop-color="#ff6b1a" stop-opacity="0"/></linearGradient>
+            <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dff8e" stop-opacity="0.2"/><stop offset="100%" stop-color="#2dff8e" stop-opacity="0"/></linearGradient>
+          </defs>
+          <line x1="0" y1="0"  x2="500" y2="0"  stroke="#1a2d3d" stroke-width="1"/>
+          <line x1="0" y1="35" x2="500" y2="35" stroke="#1a2d3d" stroke-width="1"/>
+          <line x1="0" y1="70" x2="500" y2="70" stroke="#1a2d3d" stroke-width="1"/>
+          <!-- Total installed GW area -->
+          <path d="M0,62 L100,58 L200,52 L300,44 L400,30 L498,10 L498,70 L0,70 Z" fill="url(#g1)"/>
+          <path d="M0,62 L100,58 L200,52 L300,44 L400,30 L498,10" fill="none" stroke="#ff6b1a" stroke-width="2"/>
+          <!-- RE additions dashed -->
+          <path d="M0,68 L100,66 L200,62 L300,54 L400,38 L498,15" fill="none" stroke="#2dff8e" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="0"   cy="62" r="3" fill="#ff6b1a"/>
+          <circle cx="200" cy="52" r="3" fill="#ff6b1a"/>
+          <circle cx="400" cy="30" r="3" fill="#ff6b1a"/>
+          <circle cx="498" cy="10" r="4" fill="#ff8c42" stroke="#fff" stroke-width="1"/>
+          <text x="2"   y="70" dy="9" style="font-family:'Share Tech Mono';font-size:9px;fill:var(--text3)">FY21</text>
+          <text x="190" y="70" dy="9" style="font-family:'Share Tech Mono';font-size:9px;fill:var(--text3)">FY23</text>
+          <text x="390" y="70" dy="9" style="font-family:'Share Tech Mono';font-size:9px;fill:var(--text3)">FY25</text>
+          <text x="440" y="10" dy="-4" style="font-family:'Share Tech Mono';font-size:9px;fill:#ff8c42">520 GW</text>
+          <text x="440" y="15" dy="8" style="font-family:'Share Tech Mono';font-size:8px;fill:#2dff8e">RE:262GW</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPPLY CHAIN FLOW -->
+  <div class="panel" style="grid-column:2;grid-row:1">
+    <div class="panel-header">
+      <span class="panel-title">SUPPLY CHAIN FLOW</span>
+      <span class="panel-badge" style="color:var(--cyan);border-color:var(--cyan)">FY25-26</span>
+    </div>
+    <div class="flow-content">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:8px;">① FUEL EXTRACTION / PRODUCTION</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+        <div class="flow-node" style="border-color:#c04010"><div class="flow-node-name" style="color:#e55a2b">COAL INDIA</div><div class="flow-node-val">838 MT target</div></div>
+        <div class="flow-node" style="border-color:#e69900"><div class="flow-node-name" style="color:#ffc107">SOLAR FARMS</div><div class="flow-node-val">136 GW inst.</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div class="flow-node" style="border-color:#0066cc"><div class="flow-node-name" style="color:#00aaff">HYDRO DAMS</div><div class="flow-node-val">51 GW cap.</div></div>
+        <div class="flow-node" style="border-color:#0077aa"><div class="flow-node-name" style="color:#00d4ff">WIND FARMS</div><div class="flow-node-val">55 GW cap.</div></div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin:6px 0">
+        <svg width="12" height="20"><line x1="6" y1="0" x2="6" y2="14" stroke="#1e3448" stroke-width="1"/><polygon points="6,20 2,13 10,13" fill="#3d5a72"/></svg>
+      </div>
+
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:8px;">② TRANSPORT / LOGISTICS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+        <div class="flow-node"><div class="flow-node-name">RAILWAYS</div><div class="flow-node-val">~50% coal mv.</div></div>
+        <div class="flow-node"><div class="flow-node-name">PIPELINES</div><div class="flow-node-val">41% util. rate</div></div>
+        <div class="flow-node"><div class="flow-node-name">PORTS / LNG</div><div class="flow-node-val">7 terminals</div></div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin:6px 0">
+        <svg width="12" height="20"><line x1="6" y1="0" x2="6" y2="14" stroke="#1e3448" stroke-width="1"/><polygon points="6,20 2,13 10,13" fill="#3d5a72"/></svg>
+      </div>
+
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:8px;">③ GENERATION</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+        <div class="flow-node"><div class="flow-node-name">CENTRAL SECTOR</div><div class="flow-node-val">NTPC · NHPC · NPC</div></div>
+        <div class="flow-node"><div class="flow-node-name">STATE + IPP</div><div class="flow-node-val">DISCOMs · Private</div></div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin:6px 0">
+        <svg width="12" height="20"><line x1="6" y1="0" x2="6" y2="14" stroke="#1e3448" stroke-width="1"/><polygon points="6,20 2,13 10,13" fill="#3d5a72"/></svg>
+      </div>
+
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:8px;">④ PGCIL NATIONAL GRID</div>
+      <div class="flow-node" style="width:100%;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="flow-node-name">4,80,000+ ckt-km · 5 REGIONAL GRIDS</div>
+          <div class="flow-node-val" style="color:var(--green)">GAP ≈ 0%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin:6px 0">
+        <svg width="12" height="20"><line x1="6" y1="0" x2="6" y2="14" stroke="#1e3448" stroke-width="1"/><polygon points="6,20 2,13 10,13" fill="#3d5a72"/></svg>
+      </div>
+
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:8px;">⑤ DISTRIBUTION & END-USE</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+        <div class="flow-node" style="border-color:rgba(45,255,142,0.2)"><div class="flow-node-name" style="font-size:0.7rem">INDUSTRIAL</div><div class="flow-node-val">42%</div></div>
+        <div class="flow-node" style="border-color:rgba(0,170,255,0.2)"><div class="flow-node-name" style="font-size:0.7rem">DOMESTIC</div><div class="flow-node-val">25%</div></div>
+        <div class="flow-node" style="border-color:rgba(255,193,7,0.2)"><div class="flow-node-name" style="font-size:0.7rem">AGRI+COMM</div><div class="flow-node-val">33%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGIONAL -->
+  <div class="panel" style="grid-column:3;grid-row:1">
+    <div class="panel-header">
+      <span class="panel-title">REGIONAL GRID</span>
+      <span class="panel-badge" style="color:var(--gold);border-color:var(--gold)">DEC 2025</span>
+    </div>
+    <div class="map-content">
+      <div class="region-list">
+        <div class="region-item">
+          <div class="region-dot" style="background:#00d4ff"></div>
+          <div class="region-name">WESTERN</div>
+          <div style="flex:1"></div>
+          <div class="region-gw">~180 GW</div>
+          <div class="region-bar-wrap"><div class="region-bar-fill" style="width:100%;background:#00d4ff"></div></div>
+        </div>
+        <div class="region-item">
+          <div class="region-dot" style="background:#2dff8e"></div>
+          <div class="region-name">SOUTHERN</div>
+          <div style="flex:1"></div>
+          <div class="region-gw">~150 GW</div>
+          <div class="region-bar-wrap"><div class="region-bar-fill" style="width:83%;background:#2dff8e"></div></div>
+        </div>
+        <div class="region-item">
+          <div class="region-dot" style="background:#ff6b1a"></div>
+          <div class="region-name">NORTHERN</div>
+          <div style="flex:1"></div>
+          <div class="region-gw">~120 GW</div>
+          <div class="region-bar-wrap"><div class="region-bar-fill" style="width:67%;background:#ff6b1a"></div></div>
+        </div>
+        <div class="region-item">
+          <div class="region-dot" style="background:#ffc107"></div>
+          <div class="region-name">EASTERN</div>
+          <div style="flex:1"></div>
+          <div class="region-gw">~55 GW</div>
+          <div class="region-bar-wrap"><div class="region-bar-fill" style="width:31%;background:#ffc107"></div></div>
+        </div>
+        <div class="region-item">
+          <div class="region-dot" style="background:#a020f0"></div>
+          <div class="region-name">NORTH-EAST</div>
+          <div style="flex:1"></div>
+          <div class="region-gw">~5 GW</div>
+          <div class="region-bar-wrap"><div class="region-bar-fill" style="width:3%;background:#a020f0"></div></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;padding:8px;background:rgba(0,0,0,0.2);border:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:0.63rem;color:var(--text3);line-height:1.6">
+        TOP STATES (DEC 2025):<br/>
+        <span style="color:#ffc107">GUJARAT 66 GW</span><br/>
+        <span style="color:#00aaff">MAHARASHTRA 58 GW</span><br/>
+        <span style="color:#ff6b1a">RAJASTHAN 56 GW</span>
+      </div>
+      <svg width="100%" viewBox="0 0 180 180" style="opacity:0.45;margin-top:10px">
+        <defs>
+          <radialGradient id="rg1" cx="50%" cy="30%" r="40%"><stop offset="0%" stop-color="#ff6b1a" stop-opacity="0.6"/><stop offset="100%" stop-color="#ff6b1a" stop-opacity="0"/></radialGradient>
+          <radialGradient id="rg2" cx="35%" cy="65%" r="40%"><stop offset="0%" stop-color="#2dff8e" stop-opacity="0.5"/><stop offset="100%" stop-color="#2dff8e" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path d="M70,10 L90,8 L110,12 L125,20 L135,32 L140,50 L138,68 L145,80 L148,95 L140,115 L130,130 L118,148 L105,162 L95,170 L88,162 L72,145 L60,125 L50,108 L42,88 L38,72 L35,55 L38,38 L45,25 L55,15 Z" fill="rgba(0,180,255,0.04)" stroke="#1a2d3d" stroke-width="1"/>
+        <circle cx="90"  cy="40"  r="5" fill="#ff6b1a" opacity="0.8"/>
+        <circle cx="58"  cy="75"  r="4" fill="#ffc107" opacity="0.7"/>
+        <circle cx="118" cy="65"  r="7" fill="#00d4ff" opacity="0.8"/>
+        <circle cx="75"  cy="115" r="6" fill="#2dff8e" opacity="0.8"/>
+        <circle cx="100" cy="90"  r="3" fill="#a020f0" opacity="0.6"/>
+        <ellipse cx="90"  cy="40"  rx="20" ry="15" fill="url(#rg1)"/>
+        <ellipse cx="75"  cy="115" rx="25" ry="18" fill="url(#rg2)"/>
+        <line x1="90" y1="40" x2="118" y2="65"  stroke="#1a2d3d" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="90" y1="40" x2="75"  y2="115" stroke="#1a2d3d" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="118" y1="65" x2="75" y2="115" stroke="#1a2d3d" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="94" y="39"  style="font-family:'Share Tech Mono';font-size:7px;fill:#ff6b1a">N</text>
+        <text x="42" y="78"  style="font-family:'Share Tech Mono';font-size:7px;fill:#ffc107">E</text>
+        <text x="122" y="64" style="font-family:'Share Tech Mono';font-size:7px;fill:#00d4ff">W</text>
+        <text x="78" y="126" style="font-family:'Share Tech Mono';font-size:7px;fill:#2dff8e">S</text>
+      </svg>
+    </div>
+  </div>
+
+</div><!-- /main-grid -->
+
+<!-- BOTTOM ROW -->
+<div class="bottom-row">
+
+  <!-- TRADE -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">ENERGY TRADE FLOWS</span>
+      <span class="panel-badge" style="color:var(--red);border-color:var(--red)">FY25-26 EST.</span>
+    </div>
+    <table class="trade-table">
+      <thead><tr><th>COMMODITY</th><th>VOLUME</th><th>VALUE</th><th>DIR.</th></tr></thead>
+      <tbody>
+        <tr><td><span class="commodity-dot" style="background:#ff9900"></span>Crude Oil</td><td><span class="trade-val">~240 MMT</span></td><td><span class="trade-val import-val">~$120B</span></td><td><span style="color:var(--red);font-size:0.8rem">↓ IMP</span></td></tr>
+        <tr><td><span class="commodity-dot" style="background:#c04010"></span>Thermal Coal</td><td><span class="trade-val">~270 MT</span></td><td><span class="trade-val import-val">~₹1.5L Cr</span></td><td><span style="color:var(--red);font-size:0.8rem">↓ IMP</span></td></tr>
+        <tr><td><span class="commodity-dot" style="background:#00d4ff"></span>LNG</td><td><span class="trade-val">~27 MMT</span></td><td><span class="trade-val import-val">~₹1.2L Cr</span></td><td><span style="color:var(--red);font-size:0.8rem">↓ IMP</span></td></tr>
+        <tr><td><span class="commodity-dot" style="background:#ffc107"></span>Solar Modules</td><td><span class="trade-val">~35 GW equiv.</span></td><td><span class="trade-val import-val">~₹32K Cr</span></td><td><span style="color:var(--red);font-size:0.8rem">↓ IMP</span></td></tr>
+        <tr><td><span class="commodity-dot" style="background:#2dff8e"></span>Electricity (cross-border)</td><td><span class="trade-val">~9 BU</span></td><td><span class="trade-val export-val">~₹3.5K Cr</span></td><td><span style="color:var(--green2);font-size:0.8rem">↑ EXP</span></td></tr>
+        <tr><td><span class="commodity-dot" style="background:#80ff40"></span>Petroleum Products</td><td><span class="trade-val">~70 MMT</span></td><td><span class="trade-val export-val">~₹4.8L Cr</span></td><td><span style="color:var(--green2);font-size:0.8rem">↑ EXP</span></td></tr>
+      </tbody>
+    </table>
+    <div style="padding:8px 16px;font-family:'Share Tech Mono',monospace;font-size:0.63rem;color:var(--text3);border-top:1px solid var(--border);line-height:1.6">
+      RUSSIA 36% OF CRUDE · QATAR LARGEST LNG SRC<br/>
+      INDONESIA/AUSTRALIA TOP COAL SUPPLIERS · 89% CRUDE IMPORT DEPENDENCE
+    </div>
+  </div>
+
+  <!-- LOSSES -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">AT&C / T&D LOSSES</span>
+      <span class="panel-badge" style="color:var(--green);border-color:var(--green)">FY25 — BEST EVER</span>
+    </div>
+    <div class="loss-content">
+      <div class="loss-total">
+        <div class="loss-pct" style="color:var(--green)">15.04%</div>
+        <div class="loss-label">ALL-INDIA AT&C LOSSES FY25</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--green2);margin-top:4px">▼ FROM 21.91% IN FY21 · 65 UTILITIES SURVEYED</div>
+      </div>
+      <div class="loss-breakdown">
+        <div class="loss-item"><span class="loss-name">State Govt. DISCOMs avg.</span><span class="loss-val">15.40%</span><div class="loss-track"><div class="loss-fill" style="width:89%"></div></div></div>
+        <div class="loss-item"><span class="loss-name">Private DISCOMs avg.</span><span class="loss-val">10.05%</span><div class="loss-track"><div class="loss-fill" style="width:58%"></div></div></div>
+        <div class="loss-item"><span class="loss-name">Best state: Kerala</span><span class="loss-val" style="color:var(--green2)">6.61%</span><div class="loss-track"><div class="loss-fill" style="width:38%;background:var(--green2)"></div></div></div>
+        <div class="loss-item"><span class="loss-name">Best private: Torrent–Surat</span><span class="loss-val" style="color:var(--green2)">3.24%</span><div class="loss-track"><div class="loss-fill" style="width:19%;background:var(--green2)"></div></div></div>
+        <div class="loss-item"><span class="loss-name">Worst: Madhya Pradesh</span><span class="loss-val" style="color:var(--red)">22.76%</span><div class="loss-track"><div class="loss-fill" style="width:100%;background:var(--red)"></div></div></div>
+        <div class="loss-item"><span class="loss-name">Also high: Punjab / Telangana</span><span class="loss-val" style="color:var(--red)">~19–20%</span><div class="loss-track"><div class="loss-fill" style="width:80%;background:var(--red)"></div></div></div>
+      </div>
+      <div style="margin-top:14px;padding:10px;background:rgba(45,255,142,0.04);border:1px solid rgba(45,255,142,0.15)">
+        <div style="font-size:0.7rem;color:var(--green2);letter-spacing:0.1em;margin-bottom:4px">RDSS SCHEME — SUNSET 31.03.2026</div>
+        <div style="font-size:0.75rem;color:var(--text2)">Target: <strong style="color:#fff">12–15%</strong> AT&C · ₹3.03L Cr outlay · 4 states below 9%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RENEWABLES -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">RENEWABLES TARGET TRACKER</span>
+      <span class="panel-badge" style="color:var(--green);border-color:var(--green)">2030 GOAL</span>
+    </div>
+    <div class="renew-content">
+      <div class="renew-target">
+        <div>
+          <div style="font-size:0.68rem;color:var(--text3);letter-spacing:0.12em;margin-bottom:4px">NON-FOSSIL CAPACITY (JAN 2026)</div>
+          <div class="renew-current">262 GW</div>
+        </div>
+        <div class="renew-target-val">
+          <div style="color:var(--text2)">TARGET</div>
+          <div style="font-size:1.4rem;color:#fff;font-family:'Teko',sans-serif">500 GW</div>
+          <div>non-fossil · 2030</div>
+        </div>
+      </div>
+      <div style="background:rgba(240,192,64,0.06);border:1px solid rgba(240,192,64,0.2);padding:5px 8px;margin-bottom:10px;font-family:'Share Tech Mono',monospace;font-size:0.64rem;color:var(--gold)">
+        ★ 50% NON-FOSSIL HIT JUN 2025 — 5+ YEARS AHEAD OF NDC PLEDGE
+      </div>
+      <div class="renew-progress-label">
+        <span>0 GW</span>
+        <span style="color:var(--green)">262 GW (52.4%) ✓</span>
+        <span>500 GW</span>
+      </div>
+      <div class="renew-track"><div class="renew-fill" style="width:52.4%"></div></div>
+      <div class="renew-milestones">
+        <div class="milestone-item"><div class="milestone-dot" style="background:#ffc107"></div><span class="milestone-name">Solar PV</span><span class="milestone-val" style="color:#ffc107">136 GW / 300 GW</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#2dff8e"></div><span class="milestone-name">Wind</span><span class="milestone-val" style="color:#2dff8e">55 GW / 140 GW</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#00aaff"></div><span class="milestone-name">Large Hydro</span><span class="milestone-val" style="color:#00aaff">51 GW (incl. PSP)</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#a020f0"></div><span class="milestone-name">Nuclear</span><span class="milestone-val" style="color:#a020f0">8.88 GW / 100 GW (2047)</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#80ff40"></div><span class="milestone-name">Biomass / SHP</span><span class="milestone-val" style="color:#80ff40">~16 GW / 25 GW</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#ff3355"></div><span class="milestone-name">Battery Storage (BESS)</span><span class="milestone-val" style="color:#ff3355">~1.5 GWh / 236 GWh</span></div>
+        <div class="milestone-item"><div class="milestone-dot" style="background:#00d4ff"></div><span class="milestone-name">Green H₂ Mission</span><span class="milestone-val" style="color:#00d4ff">PILOT / 5 MMT 2030</span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /bottom-row -->
+
+<!-- ALERTS — actual FY25-26 events -->
+<div class="alerts-panel">
+  <div class="alert-card" style="--accent:var(--gold)">
+    <div class="alert-icon">🏆</div>
+    <div class="alert-text">
+      <div class="alert-title" style="color:var(--gold)">RECORD CAPACITY ADDITION FY26</div>
+      <div class="alert-desc">52,537 MW added Apr–Jan FY26 — surpasses FY25 record of 34,054 MW. 39,657 MW from renewables; solar alone 34,955 MW.</div>
+    </div>
+    <div class="alert-time">Feb 2026</div>
+  </div>
+  <div class="alert-card" style="--accent:var(--green)">
+    <div class="alert-icon">☀️</div>
+    <div class="alert-text">
+      <div class="alert-title" style="color:var(--green)">50% NON-FOSSIL MILESTONE</div>
+      <div class="alert-desc">India crossed 50% non-fossil installed capacity Jun 2025 — over 5 years ahead of Paris Agreement NDC target.</div>
+    </div>
+    <div class="alert-time">Jun 2025</div>
+  </div>
+  <div class="alert-card" style="--accent:var(--cyan)">
+    <div class="alert-icon">⚛️</div>
+    <div class="alert-text">
+      <div class="alert-title" style="color:var(--cyan)">NUCLEAR EXPANSION UNDERWAY</div>
+      <div class="alert-desc">Rajasthan Unit 7 (700 MW) online Apr 2025. Tarapur Unit 1 reconnected Feb 2026 after refurb. Budget: ₹20,000 Cr for SMR mission.</div>
+    </div>
+    <div class="alert-time">Feb 2026</div>
+  </div>
+  <div class="alert-card" style="--accent:var(--amber)">
+    <div class="alert-icon">🔥</div>
+    <div class="alert-text">
+      <div class="alert-title" style="color:var(--amber)">GAS STRANDED ASSETS CRISIS</div>
+      <div class="alert-desc">5.3 GW gas capacity retired Apr 2025. 31 plants generated zero power in FY25. Gas now &lt;2% of generation. LNG terminals below 50% util.</div>
+    </div>
+    <div class="alert-time">Apr 2025</div>
+  </div>
+  <div class="alert-card" style="--accent:var(--red)">
+    <div class="alert-icon">🛢️</div>
+    <div class="alert-text">
+      <div class="alert-title" style="color:var(--red)">CRUDE SUPPLY CHAIN RISK</div>
+      <div class="alert-desc">India 89% crude-import dependent. Russia 36% of FY25 imports. EU sanctions & US tariff exposure elevate supply chain vulnerability.</div>
+    </div>
+    <div class="alert-time">Ongoing</div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-text">SOURCES: CEA · MNRE · MoPNG · PIB · IEEFA · PV-MAGAZINE · WIKIPEDIA (JAN 2026)</div>
+  <div class="footer-text">FY26 FIGURES = YTD ACTUALS OR ESTIMATES WHERE NOTED · DATA THROUGH JAN–FEB 2026</div>
+  <div class="footer-text" id="footerClock"></div>
+</footer>
+
+</div><!-- /wrapper -->
+<script>
+  function updateClock() {
+    const now = new Date();
+    const opts = {timeZone:'Asia/Kolkata',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'};
+    const parts = new Intl.DateTimeFormat('en-IN',opts).formatToParts(now);
+    const p = {};
+    parts.forEach(({type,value}) => p[type]=value);
+    const str = `${p.day}/${p.month}/${p.year}  ${p.hour}:${p.minute}:${p.second}  IST`;
+    document.getElementById('clockDisplay').textContent = str;
+    document.getElementById('footerClock').textContent = `LAST UPDATED: ${str}`;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.mix-bar-fill,.region-bar-fill,.loss-fill,.renew-fill').forEach(el => {
+      const t = el.style.width; el.style.width = '0';
+      setTimeout(() => { el.style.width = t; }, 300);
+    });
+  });
+  const kvs = document.querySelectorAll('.kpi-value');
+  setInterval(() => {
+    const i = Math.floor(Math.random()*kvs.length);
+    kvs[i].style.opacity='0.6';
+    setTimeout(()=>kvs[i].style.opacity='1',200);
+  }, 3000);
+</script>
+</body>
+</html>
